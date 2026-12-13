@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>乗務員WEB仮マスター</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f0f3f7;font-family:sans-serif;color:#243447}
@@ -16,19 +18,20 @@ main{max-width:1100px;margin:auto;padding:16px}
 .stat{text-align:center;background:#edf4fa;border-radius:8px;padding:12px}
 .stat strong{display:block;font-size:26px;color:#173b5e}
 input,select,button{font:inherit;padding:11px;border:1px solid #ccd5df;border-radius:7px}
-input,select{width:100%;background:white}
+input,select{width:100%;background:white;min-width:0}
 button{cursor:pointer;background:#2467a0;color:white;border:0}
+button:disabled{opacity:.5}
 .green{background:#25845b}
 .gray{background:#64748b}
 .red{background:#ad4949}
 .tools{display:grid;gap:10px}
-.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 label{display:block;font-size:13px}
 label input,label select{margin-top:5px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .card{background:white;border-radius:10px;padding:15px;border:1px solid #dce3eb}
 .info{display:flex;gap:14px;align-items:center}
-.photo{width:78px;height:100px;object-fit:cover;background:#e5eaf0;border-radius:6px}
+.photo{width:78px;height:100px;object-fit:cover;background:#e5eaf0;border-radius:6px;flex-shrink:0}
 .name{font-size:20px;font-weight:bold;margin:5px 0}
 .small{font-size:13px;color:#64748b}
 .actions{display:flex;gap:8px;margin-top:14px}
@@ -36,6 +39,10 @@ label input,label select{margin-top:5px}
 .hidden{display:none}
 .retired{opacity:.65}
 h2{font-size:18px;margin-top:0}
+.login{max-width:420px;margin:30px auto}
+.login form{display:grid;gap:15px}
+.account{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#message{color:#ad4949;font-size:14px}
 </style>
 </head>
 <body>
@@ -45,6 +52,28 @@ h2{font-size:18px;margin-top:0}
 </header>
 
 <main>
+
+<div id="loginPanel" class="panel login">
+<h2>管理者ログイン</h2>
+<form id="loginForm">
+<label>メールアドレス
+<input id="email" type="email" required autocomplete="username">
+</label>
+<label>パスワード
+<input id="password" type="password" required autocomplete="current-password">
+</label>
+<button class="green" type="submit">ログイン</button>
+</form>
+<p id="message"></p>
+</div>
+
+<div id="app" class="hidden">
+
+<div class="panel account">
+<span id="accountName" class="small"></span>
+<button class="gray" onclick="logout()">ログアウト</button>
+</div>
+
 <div class="panel stats">
 <div class="stat">在籍<strong id="activeCount">0</strong></div>
 <div class="stat">一般<strong id="generalCount">0</strong></div>
@@ -59,6 +88,7 @@ h2{font-size:18px;margin-top:0}
 <option value="退職">退職者一覧</option>
 <option value="全員">全員表示</option>
 </select>
+<button class="gray" onclick="loadData()">最新情報に更新</button>
 </div>
 
 <div id="editor" class="panel hidden">
@@ -72,7 +102,8 @@ h2{font-size:18px;margin-top:0}
 <label>入社日<input id="hire" type="date" required></label>
 <label>性別
 <select id="gender">
-<option>男性</option><option>女性</option>
+<option>男性</option>
+<option>女性</option>
 </select></label>
 <label>区分
 <select id="category">
@@ -83,9 +114,11 @@ h2{font-size:18px;margin-top:0}
 </select></label>
 <label>退職日<input id="leave" type="date"></label>
 </div>
+
 <p><label>試験用写真
 <input id="photo" type="file" accept="image/*">
 </label></p>
+
 <div class="actions">
 <button type="submit" class="green">保存する</button>
 <button type="button" class="gray" onclick="closeForm()">取消</button>
@@ -94,48 +127,119 @@ h2{font-size:18px;margin-top:0}
 </div>
 
 <div id="cards" class="cards"></div>
+</div>
 </main>
 
 <script>
-const $=id=>document.getElementById(id);
-const key="kyodo-master-test-v1";
-let data=JSON.parse(localStorage.getItem(key)||"null")||[
-{number:"9001",name:"試験 太郎",kana:"シケン タロウ",birth:"1970-01-01",hire:"2020-04-01",gender:"男性",category:"一般",leave:"",photo:""},
-{number:"9002",name:"試験 花子",kana:"シケン ハナコ",birth:"1980-01-01",hire:"2023-06-01",gender:"女性",category:"一般",leave:"",photo:""},
-{number:"9003",name:"試験 三郎",kana:"シケン サブロウ",birth:"1960-01-01",hire:"2025-04-01",gender:"男性",category:"嘱託",leave:"",photo:""}
-];
+const db=supabase.createClient(
+"https://oakwfyzrjouzzfztwgmf.supabase.co",
+"sb_publishable_IY6E7ijtn4WZ5YaJ2MTZhQ_avF-Lid5"
+);
 
+const $=id=>document.getElementById(id);
+
+let data=[];
 let editing=null;
 let currentPhoto="";
+let busy=false;
+let currentUser=null;
+let loadVersion=0;
 
-function save(next){
-try{
-localStorage.setItem(key,JSON.stringify(next));
-data=next;
+function showLogin(){
+loadVersion++;
+currentUser=null;
+data=[];
+closeForm();
 render();
-return true;
+$("app").classList.add("hidden");
+$("loginPanel").classList.remove("hidden");
+$("password").value="";
+}
+
+async function showApp(session){
+currentUser=session.user.id;
+$("loginPanel").classList.add("hidden");
+$("app").classList.remove("hidden");
+$("accountName").textContent=session.user.email;
+await loadData();
+}
+
+$("loginForm").onsubmit=async e=>{
+e.preventDefault();
+const btn=e.currentTarget.querySelector("button");
+btn.disabled=true;
+$("message").textContent="ログイン中...";
+try{
+const {data:result,error}=await db.auth.signInWithPassword({
+email:$("email").value.trim(),
+password:$("password").value
+});
+if(error)throw error;
+$("password").value="";
+$("message").textContent="";
+await showApp(result.session);
 }catch(e){
-alert("保存できませんでした。写真の容量などを確認してください。");
+$("message").textContent="ログインできませんでした。メールアドレスとパスワードを確認してください。";
+}finally{
+btn.disabled=false;
+}
+};
+
+async function logout(){
+const {error}=await db.auth.signOut();
+if(error){
+alert("ログアウトできませんでした。");
+return;
+}
+showLogin();
+}
+
+async function loadData(){
+if(!currentUser)return false;
+const version=++loadVersion;
+const user=currentUser;
+const {data:rows,error}=await db.from("drivers")
+.select("*")
+.order("hire",{ascending:true});
+
+if(version!==loadVersion||user!==currentUser)return false;
+
+if(error){
+alert("データ取得エラー："+error.message);
 return false;
 }
+
+data=rows||[];
+render();
+return true;
 }
 
-function openForm(index=null){
-editing=index;
+function openForm(number=null){
+if(busy)return;
+editing=number;
 $("entryForm").reset();
 currentPhoto="";
-$("formTitle").textContent=index===null?"新規乗務員登録":"乗務員情報編集";
-if(index!==null){
-const p=data[index];
-["number","name","kana","birth","hire","gender","category","leave"].forEach(k=>$(k).value=p[k]||"");
+$("formTitle").textContent=number===null?
+"新規乗務員登録":"乗務員情報編集";
+
+if(number!==null){
+const p=data.find(v=>v.number===number);
+if(!p)return;
+["number","name","kana","birth","hire","gender","category","leave"]
+.forEach(k=>$(k).value=p[k]||"");
 currentPhoto=p.photo||"";
 }
+
+$("number").readOnly=number!==null;
 $("editor").classList.remove("hidden");
 $("editor").scrollIntoView({behavior:"smooth"});
 }
 
 function closeForm(){
 $("editor").classList.add("hidden");
+$("entryForm").reset();
+editing=null;
+currentPhoto="";
 }
 
 function readPhoto(file){
@@ -161,54 +265,107 @@ reader.readAsDataURL(file);
 
 $("entryForm").onsubmit=async e=>{
 e.preventDefault();
-const p={};
-["number","name","kana","birth","hire","gender","category","leave"].forEach(k=>p[k]=$(k).value.trim());
+if(busy||!currentUser)return;
 
-if(!p.number||!p.name){
-alert("社員番号と氏名を入力してください。");
+const p={};
+["number","name","kana","birth","hire","gender","category","leave"]
+.forEach(k=>p[k]=$(k).value.trim());
+
+if(!p.number||!p.name||!p.hire){
+alert("社員番号・氏名・入社日を入力してください。");
 return;
 }
 
-if(data.some((v,i)=>v.number===p.number&&i!==editing)){
+if(data.some(v=>v.number===p.number&&v.number!==editing)){
 alert("この社員番号は既に登録されています。");
 return;
 }
 
-p.photo=currentPhoto;
+const original=editing;
+const user=currentUser;
 const file=$("photo").files[0];
-if(file){
-try{p.photo=await readPhoto(file);}
-catch(e){alert("写真を読み込めませんでした。");return;}
+
+p.birth=p.birth||null;
+p.leave=p.leave||null;
+p.photo=currentPhoto||"";
+p.updated_at=new Date().toISOString();
+
+busy=true;
+const btn=e.currentTarget.querySelector('button[type="submit"]');
+btn.disabled=true;
+
+try{
+if(file)p.photo=await readPhoto(file);
+if(user!==currentUser)return;
+
+let result;
+
+if(original===null){
+result=await db.from("drivers").insert(p).select("number").single();
+}else{
+result=await db.from("drivers").update(p)
+.eq("number",original).select("number").single();
 }
 
-const next=data.slice();
-if(editing===null)next.push(p);
-else next[editing]=p;
-if(save(next))closeForm();
+if(result.error)throw result.error;
+closeForm();
+await loadData();
+
+}catch(e){
+alert("保存できませんでした："+(e.message||"写真読み込みエラー"));
+}finally{
+busy=false;
+btn.disabled=false;
+}
 };
 
-function changeStatus(i){
-const p=data[i];
-const next=data.map(v=>({...v}));
+async function changeStatus(number){
+if(busy||!currentUser)return;
+const p=data.find(v=>v.number===number);
+if(!p)return;
+
+let leave=null;
+
 if(p.leave){
 if(!confirm(p.name+" さんを復職させますか？"))return;
-next[i].leave="";
 }else{
 const d=new Date();
-const today=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=d.getFullYear()+"-"+
+String(d.getMonth()+1).padStart(2,"0")+"-"+
+String(d.getDate()).padStart(2,"0");
+
 const date=prompt("退職日を入力してください（YYYY-MM-DD）",today);
 if(!date)return;
-if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date){
-alert("正しい日付を入力してください。");return;
+
+if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||
+isNaN(Date.parse(date))||
+new Date(date).toISOString().slice(0,10)!==date){
+alert("正しい日付を入力してください。");
+return;
 }
-next[i].leave=date;
+leave=date;
 }
-save(next);
+
+busy=true;
+try{
+const {error}=await db.from("drivers").update({
+leave:leave,
+updated_at:new Date().toISOString()
+}).eq("number",number).select("number").single();
+
+if(error)throw error;
+closeForm();
+await loadData();
+}catch(e){
+alert("更新できませんでした："+e.message);
+}finally{
+busy=false;
+}
 }
 
 function element(tag,text,cls){
 const el=document.createElement(tag);
-el.textContent=text;
+el.textContent=text||"";
 if(cls)el.className=cls;
 return el;
 }
@@ -223,16 +380,18 @@ const filter=$("filter").value;
 const cards=$("cards");
 cards.replaceChildren();
 
-data.map((p,i)=>({p,i}))
-.filter(({p})=>{
+data.filter(p=>{
 const match=[p.name,p.kana,p.number].join(" ").toLowerCase().includes(q);
-return match&&(filter==="全員"||(filter==="在籍"&&!p.leave)||(filter==="退職"&&p.leave));
+return match&&(filter==="全員"||
+(filter==="在籍"&&!p.leave)||
+(filter==="退職"&&p.leave));
 })
-.sort((a,b)=>a.p.hire.localeCompare(b.p.hire))
-.forEach(({p,i})=>{
+.sort((a,b)=>(a.hire||"").localeCompare(b.hire||""))
+.forEach(p=>{
 const card=element("div","",p.leave?"card retired":"card");
 const info=element("div","","info");
-if(p.photo){
+
+if(p.photo&&p.photo.startsWith("data:image/jpeg;base64,")){
 const img=document.createElement("img");
 img.className="photo";
 img.src=p.photo;
@@ -242,29 +401,53 @@ const ph=element("div","写真なし","photo");
 ph.style.cssText="display:grid;place-items:center;font-size:12px";
 info.append(ph);
 }
+
 const detail=element("div","");
 detail.append(
 element("div","社員番号："+p.number,"small"),
 element("div",p.kana,"small"),
 element("div",p.name,"name"),
 element("div",p.category+" ／ "+p.gender),
-element("div","入社："+p.hire,"small"),
+element("div","入社："+(p.hire||""),"small"),
 element("div",p.leave?"退職："+p.leave:"在籍中","small")
 );
+
 info.append(detail);
 card.append(info);
 
 const actions=element("div","","actions");
 const edit=element("button","編集");
-edit.onclick=()=>openForm(i);
+edit.onclick=()=>openForm(p.number);
+
 const status=element("button",p.leave?"復職":"退職",p.leave?"green":"red");
-status.onclick=()=>changeStatus(i);
+status.onclick=()=>changeStatus(p.number);
+
 actions.append(edit,status);
 card.append(actions);
 cards.append(card);
 });
 }
-render();
+
+async function init(){
+const {data:result,error}=await db.auth.getSession();
+
+if(error){
+showLogin();
+return;
+}
+
+if(result.session){
+await showApp(result.session);
+}else{
+showLogin();
+}
+}
+
+db.auth.onAuthStateChange((event)=>{
+if(event==="SIGNED_OUT")showLogin();
+});
+
+init();
 </script>
 </body>
 </html>
