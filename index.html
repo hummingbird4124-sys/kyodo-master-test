@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>乗務員WEB仮マスター</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f3f7;font-family:sans-serif;color:#243447}
+header{background:#173b5e;color:white;padding:20px;text-align:center}
+h1{font-size:23px;margin:0}
+header p{font-size:13px;margin:8px 0 0}
+main{max-width:1100px;margin:auto;padding:16px}
+.panel{background:white;padding:16px;border-radius:12px;margin-bottom:15px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{text-align:center;background:#edf4fa;border-radius:8px;padding:12px}
+.stat strong{display:block;font-size:26px;color:#173b5e}
+input,select,button{font:inherit;padding:11px;border:1px solid #ccd5df;border-radius:7px}
+input,select{width:100%;background:white}
+button{cursor:pointer;background:#2467a0;color:white;border:0}
+.green{background:#25845b}
+.gray{background:#64748b}
+.red{background:#ad4949}
+.tools{display:grid;gap:10px}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+label{display:block;font-size:13px}
+label input,label select{margin-top:5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:white;border-radius:10px;padding:15px;border:1px solid #dce3eb}
+.info{display:flex;gap:14px;align-items:center}
+.photo{width:78px;height:100px;object-fit:cover;background:#e5eaf0;border-radius:6px}
+.name{font-size:20px;font-weight:bold;margin:5px 0}
+.small{font-size:13px;color:#64748b}
+.actions{display:flex;gap:8px;margin-top:14px}
+.actions button{flex:1}
+.hidden{display:none}
+.retired{opacity:.65}
+h2{font-size:18px;margin-top:0}
+</style>
+</head>
+<body>
+<header>
+<h1>乗務員WEB仮マスター</h1>
+<p>TEST VERSION ／ 架空データ専用</p>
+</header>
+
+<main>
+<div class="panel stats">
+<div class="stat">在籍<strong id="activeCount">0</strong></div>
+<div class="stat">一般<strong id="generalCount">0</strong></div>
+<div class="stat">退職<strong id="retiredCount">0</strong></div>
+</div>
+
+<div class="panel tools">
+<button class="green" onclick="openForm()">＋ 新規乗務員登録</button>
+<input id="search" placeholder="氏名・フリガナ・社員番号で検索" oninput="render()">
+<select id="filter" onchange="render()">
+<option value="在籍">在籍者一覧</option>
+<option value="退職">退職者一覧</option>
+<option value="全員">全員表示</option>
+</select>
+</div>
+
+<div id="editor" class="panel hidden">
+<h2 id="formTitle">新規乗務員登録</h2>
+<form id="entryForm">
+<div class="fields">
+<label>社員番号<input id="number" required></label>
+<label>氏名<input id="name" required></label>
+<label>フリガナ<input id="kana"></label>
+<label>生年月日<input id="birth" type="date"></label>
+<label>入社日<input id="hire" type="date" required></label>
+<label>性別
+<select id="gender">
+<option>男性</option><option>女性</option>
+</select></label>
+<label>区分
+<select id="category">
+<option>一般</option>
+<option>嘱託</option>
+<option>定時制</option>
+<option>ハイヤー</option>
+</select></label>
+<label>退職日<input id="leave" type="date"></label>
+</div>
+<p><label>試験用写真
+<input id="photo" type="file" accept="image/*">
+</label></p>
+<div class="actions">
+<button type="submit" class="green">保存する</button>
+<button type="button" class="gray" onclick="closeForm()">取消</button>
+</div>
+</form>
+</div>
+
+<div id="cards" class="cards"></div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const key="kyodo-master-test-v1";
+let data=JSON.parse(localStorage.getItem(key)||"null")||[
+{number:"9001",name:"試験 太郎",kana:"シケン タロウ",birth:"1970-01-01",hire:"2020-04-01",gender:"男性",category:"一般",leave:"",photo:""},
+{number:"9002",name:"試験 花子",kana:"シケン ハナコ",birth:"1980-01-01",hire:"2023-06-01",gender:"女性",category:"一般",leave:"",photo:""},
+{number:"9003",name:"試験 三郎",kana:"シケン サブロウ",birth:"1960-01-01",hire:"2025-04-01",gender:"男性",category:"嘱託",leave:"",photo:""}
+];
+
+let editing=null;
+let currentPhoto="";
+
+function save(next){
+try{
+localStorage.setItem(key,JSON.stringify(next));
+data=next;
+render();
+return true;
+}catch(e){
+alert("保存できませんでした。写真の容量などを確認してください。");
+return false;
+}
+}
+
+function openForm(index=null){
+editing=index;
+$("entryForm").reset();
+currentPhoto="";
+$("formTitle").textContent=index===null?"新規乗務員登録":"乗務員情報編集";
+if(index!==null){
+const p=data[index];
+["number","name","kana","birth","hire","gender","category","leave"].forEach(k=>$(k).value=p[k]||"");
+currentPhoto=p.photo||"";
+}
+$("editor").classList.remove("hidden");
+$("editor").scrollIntoView({behavior:"smooth"});
+}
+
+function closeForm(){
+$("editor").classList.add("hidden");
+}
+
+function readPhoto(file){
+return new Promise((resolve,reject)=>{
+const reader=new FileReader();
+reader.onerror=reject;
+reader.onload=()=>{
+const img=new Image();
+img.onerror=reject;
+img.onload=()=>{
+const c=document.createElement("canvas");
+const scale=Math.min(1,400/Math.max(img.width,img.height));
+c.width=Math.max(1,Math.round(img.width*scale));
+c.height=Math.max(1,Math.round(img.height*scale));
+c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+resolve(c.toDataURL("image/jpeg",0.8));
+};
+img.src=reader.result;
+};
+reader.readAsDataURL(file);
+});
+}
+
+$("entryForm").onsubmit=async e=>{
+e.preventDefault();
+const p={};
+["number","name","kana","birth","hire","gender","category","leave"].forEach(k=>p[k]=$(k).value.trim());
+
+if(!p.number||!p.name){
+alert("社員番号と氏名を入力してください。");
+return;
+}
+
+if(data.some((v,i)=>v.number===p.number&&i!==editing)){
+alert("この社員番号は既に登録されています。");
+return;
+}
+
+p.photo=currentPhoto;
+const file=$("photo").files[0];
+if(file){
+try{p.photo=await readPhoto(file);}
+catch(e){alert("写真を読み込めませんでした。");return;}
+}
+
+const next=data.slice();
+if(editing===null)next.push(p);
+else next[editing]=p;
+if(save(next))closeForm();
+};
+
+function changeStatus(i){
+const p=data[i];
+const next=data.map(v=>({...v}));
+if(p.leave){
+if(!confirm(p.name+" さんを復職させますか？"))return;
+next[i].leave="";
+}else{
+const d=new Date();
+const today=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const date=prompt("退職日を入力してください（YYYY-MM-DD）",today);
+if(!date)return;
+if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||isNaN(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date){
+alert("正しい日付を入力してください。");return;
+}
+next[i].leave=date;
+}
+save(next);
+}
+
+function element(tag,text,cls){
+const el=document.createElement(tag);
+el.textContent=text;
+if(cls)el.className=cls;
+return el;
+}
+
+function render(){
+$("activeCount").textContent=data.filter(p=>!p.leave).length;
+$("generalCount").textContent=data.filter(p=>!p.leave&&p.category==="一般").length;
+$("retiredCount").textContent=data.filter(p=>p.leave).length;
+
+const q=$("search").value.trim().toLowerCase();
+const filter=$("filter").value;
+const cards=$("cards");
+cards.replaceChildren();
+
+data.map((p,i)=>({p,i}))
+.filter(({p})=>{
+const match=[p.name,p.kana,p.number].join(" ").toLowerCase().includes(q);
+return match&&(filter==="全員"||(filter==="在籍"&&!p.leave)||(filter==="退職"&&p.leave));
+})
+.sort((a,b)=>a.p.hire.localeCompare(b.p.hire))
+.forEach(({p,i})=>{
+const card=element("div","",p.leave?"card retired":"card");
+const info=element("div","","info");
+if(p.photo){
+const img=document.createElement("img");
+img.className="photo";
+img.src=p.photo;
+info.append(img);
+}else{
+const ph=element("div","写真なし","photo");
+ph.style.cssText="display:grid;place-items:center;font-size:12px";
+info.append(ph);
+}
+const detail=element("div","");
+detail.append(
+element("div","社員番号："+p.number,"small"),
+element("div",p.kana,"small"),
+element("div",p.name,"name"),
+element("div",p.category+" ／ "+p.gender),
+element("div","入社："+p.hire,"small"),
+element("div",p.leave?"退職："+p.leave:"在籍中","small")
+);
+info.append(detail);
+card.append(info);
+
+const actions=element("div","","actions");
+const edit=element("button","編集");
+edit.onclick=()=>openForm(i);
+const status=element("button",p.leave?"復職":"退職",p.leave?"green":"red");
+status.onclick=()=>changeStatus(i);
+actions.append(edit,status);
+card.append(actions);
+cards.append(card);
+});
+}
+render();
+</script>
+</body>
+</html>
