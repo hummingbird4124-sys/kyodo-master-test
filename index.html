@@ -76,6 +76,14 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 .cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.card{border:1px solid #cbd5df;border-radius:8px;padding:8px;min-width:0}.photo{width:100%;height:auto;aspect-ratio:3/4;background:#e2edf5;border-radius:4px;overflow:hidden;display:grid;place-items:center;font-size:12px}.photo img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}.kana{text-align:center;font-size:11px;margin-top:8px;overflow-wrap:anywhere}.name{text-align:center;font-size:19px;font-weight:750;margin:4px 0;overflow-wrap:anywhere}.meta{border-top:1px solid #bad2df;padding-top:7px;display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:3px}.tag{color:white;padding:3px 6px;border-radius:3px;white-space:nowrap}.date{font-size:12px;margin-top:7px}.card .actions{gap:5px;margin-top:9px}.card .actions button{font-size:12px;padding:7px 3px}.hidden{display:none!important}
 @media(max-width:480px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.command-row button{font-size:12px}.stat strong{font-size:26px}}
 .headrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.headrow select{width:auto;max-width:48%;font-size:13px;color:#173047}.summary{display:flex;align-items:center;justify-content:space-between;margin:12px 0}.total{font-size:32px;font-weight:bold}#browseTools{margin-bottom:12px}#browseTools nav{margin:12px 0}#manageBar{margin-top:12px}@media(max-width:480px){.headrow h1{font-size:20px}.headrow select{padding:8px}}
+
+.roster-summary{grid-column:1/-1;align-self:start;font-size:9pt;line-height:1.35;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.roster-summary table{width:100%;border-collapse:collapse;table-layout:fixed}
+.roster-summary th,.roster-summary td{border:.2mm solid #a5b5c0;padding:1mm;text-align:center;overflow-wrap:anywhere}
+.roster-summary th{background:#164c72;color:white;font-weight:bold}
+.roster-summary td{background:white;color:#111;font-weight:bold}
+.roster-summary .tenure{display:grid;grid-template-columns:1fr 1fr}
+.roster-summary .tenure table{height:100%}
 </style>
 </head>
 <body>
@@ -463,11 +471,26 @@ function rosterLine(label,value,category){
  }
  return row;
 }
+function rosterSummary(people){
+ const box=element("div","","roster-summary");
+ const table=element("table","");const row=table.insertRow();
+ const metrics=[["在籍数",people.length],... ["一般","嘱託","定時制","ハイヤー"].map(k=>[k,people.filter(p=>p.category===k).length]),...["男性","女性"].map(k=>[k,people.filter(p=>p.gender===k).length])];
+ for(const [label,n] of metrics){row.append(element("th",label),element("td",String(n)));}
+ box.append(table);
+ const tenure=element("div","","tenure");
+ const now=new Date();const next=now.getFullYear()+(now.getMonth()>=3?1:0);
+ for(const years of [10,20]){
+ const start=`${next-years}-04-01`,end=`${next-years+1}-04-01`;
+ const names=people.filter(p=>p.hire&&p.hire>=start&&p.hire<end).map(p=>p.name);
+ const t=element("table",""),r=t.insertRow();const h=element("th",`来期在籍${years}年`);h.style.width="32%";const n=element("td",names.length+"名");n.style.width="13%";r.append(h,n,element("td",names.join("　")||"該当なし"));tenure.append(t);
+ }
+ box.append(tenure);return box;
+}
 function buildRoster(){
  const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
  const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0;
  sheets.replaceChildren();select.replaceChildren();
- const count=Math.ceil(people.length/28);
+ const count=Math.max(1,Math.ceil((people.length+4)/28));
  $("rosterCount").textContent="在籍 "+people.length+"名 ／ 全"+count+"ページ";
  for(let i=0;i<count;i++){
  const sheet=element("div","","roster-sheet");
@@ -481,7 +504,9 @@ function buildRoster(){
  const detail=element("div","","roster-detail");
  detail.append(element("div",p.kana,"roster-kana"),element("div",p.name,"roster-name"),rosterLine("社員番号",p.number,p.category),rosterLine("性 別",p.gender),rosterLine("生年月日",wareki(p.birth)),rosterLine("入 社",wareki(p.hire)));
  person.append(photo,detail);sheet.append(person);
- });sheets.append(sheet);
+ });
+ if(i===count-1)sheet.append(rosterSummary(people));
+ sheets.append(sheet);
  }
  select.value=String(Math.min(old,Math.max(0,count-1)));selectRosterPage();
 }
@@ -534,6 +559,3 @@ init();
 </script>
 </body>
 </html>
-
-
-
