@@ -1,4 +1,35 @@
 
+date
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -43,11 +74,46 @@ h2{font-size:18px;margin-top:0}
 .login form{display:grid;gap:15px}
 .account{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #message{color:#ad4949;font-size:14px}
+
+#rosterView{background:#e5eaf0;padding:12px;border-radius:10px;overflow:auto}
+.roster-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.roster-toolbar select{width:auto}
+.roster-sheet{width:277mm;height:190mm;background:white;margin:0 auto 12px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));gap:3mm 3mm;color:#111;font-family:Meiryo,sans-serif}
+.roster-person{display:grid;grid-template-columns:21mm minmax(0,1fr);gap:1mm;min-width:0;min-height:0;overflow:hidden}
+.roster-photo{width:21mm;height:24mm;object-fit:cover;background:#e9eef1;display:grid;place-items:center;font-size:8pt}
+.roster-detail{min-width:0;overflow:hidden}
+.roster-kana{text-align:center;font-size:6pt;height:3mm;white-space:nowrap;overflow:hidden}
+.roster-name{text-align:center;font-size:12pt;font-weight:bold;height:6mm;line-height:6mm;white-space:nowrap;overflow:hidden}
+.roster-line{display:flex;align-items:center;gap:1mm;border-bottom:.2mm solid #a5c6d1;height:3.6mm;font-size:7pt;white-space:nowrap;line-height:1;overflow:hidden}
+.roster-label{width:12mm;flex-shrink:0;color:#344b55}
+.roster-category{margin-left:auto;width:12mm;text-align:center;color:white;background:#087eaf;font-size:7pt;padding:.4mm 0;flex-shrink:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.roster-category.contract{background:#e88a2b}.roster-category.part{background:#31865a}.roster-category.hirecar{background:#7661a5}
+.roster-sheet.hidden{display:none}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+ body.roster-print{margin:0;background:white;color:black}
+ body.roster-print header,body.roster-print main> :not(#app),body.roster-print #app> :not(#rosterView),body.roster-print .roster-toolbar{display:none!important}
+ body.roster-print main,body.roster-print #app,body.roster-print #rosterView{display:block!important;width:auto;max-width:none;margin:0;padding:0;background:white;overflow:visible;border-radius:0}
+ body.roster-print .roster-sheet{margin:0;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
+ body.roster-print .roster-sheet:last-child{break-after:auto;page-break-after:auto}
+ body.roster-print .roster-sheet.hidden{display:none!important}
+ body.roster-print .roster-sheet.print-last{break-after:auto;page-break-after:auto}
+}
+
+body{background:#f1f5f9;color:#173047;font-family:system-ui,sans-serif}
+header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 1100px)/2))}h1{font-size:25px;margin:7px 0}small{font-size:12px}
+.stats{background:transparent;padding:0;grid-template-columns:2fr 1fr 1fr}.stat{text-align:left;background:transparent;padding:8px}.stat strong{font-size:32px}
+.command-row,.list-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.command-row select,.list-tools select{width:auto}.list-tools{justify-content:space-between}
+#tabs{display:flex;flex-wrap:wrap;gap:6px}#tabs button{background:white;color:#173047;border:1px solid #b8c8d4;font-size:13px}#tabs button.active{background:#176c9c;color:white}
+.cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.card{border:1px solid #cbd5df;border-radius:8px;padding:8px;min-width:0}.photo{width:100%;height:auto;aspect-ratio:3/4;background:#e2edf5;border-radius:4px;overflow:hidden;display:grid;place-items:center;font-size:12px}.photo img{width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}.kana{text-align:center;font-size:11px;margin-top:8px;overflow-wrap:anywhere}.name{text-align:center;font-size:19px;font-weight:750;margin:4px 0;overflow-wrap:anywhere}.meta{border-top:1px solid #bad2df;padding-top:7px;display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:3px}.tag{color:white;padding:3px 6px;border-radius:3px;white-space:nowrap}.date{font-size:12px;margin-top:7px}.card .actions{gap:5px;margin-top:9px}.card .actions button{font-size:12px;padding:7px 3px}.hidden{display:none!important}
+@media(max-width:480px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.command-row button{font-size:12px}.stat strong{font-size:26px}}
+.headrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.headrow select{width:auto;max-width:48%;font-size:13px;color:#173047}.summary{display:flex;align-items:center;justify-content:space-between;margin:12px 0}.total{font-size:32px;font-weight:bold}#browseTools{margin-bottom:12px}#browseTools nav{margin:12px 0}#manageBar{margin-top:12px}@media(max-width:480px){.headrow h1{font-size:20px}.headrow select{padding:8px}}
 </style>
 </head>
 <body>
 <header>
-<h1>乗務員WEB仮マスター</h1>
+<small>東京協同タクシー 懇親会</small>
+<div class="headrow"><h1>乗務員写真名簿</h1><select id="operation" class="hidden" aria-label="操作メニュー" onchange="operate(this)"><option value="">操作メニュー ▾</option><option value="new">新規乗務員登録</option><option value="edit">登録情報・写真変更</option><option value="status">退職・復職処理</option><option value="print">印刷メニュー</option><option value="refresh">最新情報に更新</option><option value="logout">ログアウト</option></select></div>
 <p>TEST VERSION ／ 架空データ専用</p>
 </header>
 
@@ -69,27 +135,13 @@ h2{font-size:18px;margin-top:0}
 
 <div id="app" class="hidden">
 
-<div class="panel account">
-<span id="accountName" class="small"></span>
-<button class="gray" onclick="logout()">ログアウト</button>
-</div>
-
-<div class="panel stats">
-<div class="stat">在籍<strong id="activeCount">0</strong></div>
-<div class="stat">一般<strong id="generalCount">0</strong></div>
-<div class="stat">退職<strong id="retiredCount">0</strong></div>
-</div>
-
-<div class="panel tools">
-<button class="green" onclick="openForm()">＋ 新規乗務員登録</button>
-<input id="search" placeholder="氏名・フリガナ・社員番号で検索" oninput="render()">
-<select id="filter" onchange="render()">
-<option value="在籍">在籍者一覧</option>
-<option value="退職">退職者一覧</option>
-<option value="全員">全員表示</option>
-</select>
-<button class="gray" onclick="loadData()">最新情報に更新</button>
-</div>
+<section id="browseTools">
+<div class="summary"><div><small>在籍総数</small><div class="total"><span id="activeCount">0</span> <small>名</small></div></div><small id="accountName" class="hidden"></small><span id="generalCount" hidden></span><span id="retiredCount" hidden></span></div>
+<div id="manageBar" class="panel hidden"><div class="command-row"><strong id="manageTitle"></strong><button class="gray" onclick="home()">名簿に戻る</button><select id="filter" onchange="render()"><option value="在籍">在籍者一覧</option><option value="退職">退職者一覧</option><option value="全員">全員表示</option></select></div></div>
+<input id="search" type="search" placeholder="氏名・ふりがな・社員番号で検索" oninput="render()">
+<nav id="tabs" aria-label="雇用区分"></nav>
+<div class="list-tools"><small id="displayCount"></small><select id="sort" onchange="render()" aria-label="並べ替え"><option value="hire">入社日順</option><option value="number">社員番号順</option><option value="kana">五十音順</option></select></div>
+</section>
 
 <div id="editor" class="panel hidden">
 <h2 id="formTitle">新規乗務員登録</h2>
@@ -126,6 +178,15 @@ h2{font-size:18px;margin-top:0}
 </form>
 </div>
 
+<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button disabled>入社日順乗務員一覧（準備中）</button><button disabled>役員選挙資格者一覧（準備中）</button><button disabled>在籍人数・勤続年数集計（準備中）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
+<div id="rosterView" class="hidden">
+<div class="roster-toolbar">
+<button class="gray" onclick="showPrintMenu()">印刷メニューに戻る</button>
+<select id="rosterPage" onchange="selectRosterPage()" aria-label="表示ページ"></select>
+<button onclick="printRoster(false)">表示ページを印刷</button>
+<button class="green" onclick="printRoster(true)">全ページ印刷</button>
+<span id="rosterCount"></span>
+</div><div id="rosterSheets"></div></div>
 <div id="cards" class="cards"></div>
 </div>
 </main>
@@ -144,10 +205,21 @@ let currentPhoto="";
 let busy=false;
 let currentUser=null;
 let loadVersion=0;
+let tab="全員",mode="browse";
+function home(){mode="browse";closeRoster();closeForm();$("printMenu").classList.add("hidden");$("browseTools").classList.remove("hidden");$("manageBar").classList.add("hidden");$("filter").value="在籍";tab="全員";$("search").value="";render();}
+function showPrintMenu(){home();mode="print";$("browseTools").classList.add("hidden");$("cards").classList.add("hidden");$("printMenu").classList.remove("hidden");}
+function operate(sel){const v=sel.value;sel.value="";if(!currentUser||busy)return;if(v==="logout"){logout();return;}if(v==="refresh"){loadData().then(ok=>{if(ok&&mode==="print"&&!$("rosterView").classList.contains("hidden"))buildRoster();});return;}if(v==="print"){showPrintMenu();return;}home();if(v==="new"){openForm();return;}if(v==="edit"||v==="status"){mode=v;$("manageTitle").textContent=v==="edit"?"変更する乗務員を選択":"退職・復職する乗務員を選択";$("manageBar").classList.remove("hidden");$("filter").value="全員";render();}}
+
+const colors={"一般":"#1479ad","嘱託":"#c46b19","定時制":"#26805a","ハイヤー":"#7661a5"};
+const norm=s=>String(s??"").normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
 
 function showLogin(){
 loadVersion++;
 currentUser=null;
+$("operation").classList.add("hidden");home();
+tab="全員";
+$("search").value="";$("filter").value="在籍";
+closeRoster();
 data=[];
 closeForm();
 render();
@@ -158,6 +230,7 @@ $("password").value="";
 
 async function showApp(session){
 currentUser=session.user.id;
+$("operation").classList.remove("hidden");home();
 $("loginPanel").classList.add("hidden");
 $("app").classList.remove("hidden");
 $("accountName").textContent=session.user.email;
@@ -211,11 +284,14 @@ return false;
 
 data=rows||[];
 render();
+if(!$("rosterView").classList.contains("hidden"))buildRoster();
+if(!$("rosterView").classList.contains("hidden"))buildRoster();
 return true;
 }
 
 function openForm(number=null){
 if(busy)return;
+closeRoster();
 editing=number;
 $("entryForm").reset();
 currentPhoto="";
@@ -374,59 +450,98 @@ function render(){
 $("activeCount").textContent=data.filter(p=>!p.leave).length;
 $("generalCount").textContent=data.filter(p=>!p.leave&&p.category==="一般").length;
 $("retiredCount").textContent=data.filter(p=>p.leave).length;
-
-const q=$("search").value.trim().toLowerCase();
-const filter=$("filter").value;
-const cards=$("cards");
-cards.replaceChildren();
-
-data.filter(p=>{
-const match=[p.name,p.kana,p.number].join(" ").toLowerCase().includes(q);
-return match&&(filter==="全員"||
-(filter==="在籍"&&!p.leave)||
-(filter==="退職"&&p.leave));
-})
-.sort((a,b)=>(a.hire||"").localeCompare(b.hire||""))
-.forEach(p=>{
-const card=element("div","",p.leave?"card retired":"card");
-const info=element("div","","info");
-
-if(p.photo&&p.photo.startsWith("data:image/jpeg;base64,")){
-const img=document.createElement("img");
-img.className="photo";
-img.src=p.photo;
-info.append(img);
-}else{
-const ph=element("div","写真なし","photo");
-ph.style.cssText="display:grid;place-items:center;font-size:12px";
-info.append(ph);
+const q=norm($("search").value.trim()),filter=$("filter").value,cards=$("cards");
+const tabs=$("tabs");tabs.replaceChildren();
+for(const t of ["全員","一般","嘱託","定時制","ハイヤー","新入社員"]){
+ const b=element("button",t,t===tab?"active":"");b.onclick=()=>{tab=t;render()};tabs.append(b);
+}
+const now=new Date(),cutoff=new Date();cutoff.setMonth(cutoff.getMonth()-3);
+const k=$("sort").value;
+const rows=data.filter(p=>norm([p.name,p.kana,p.number].join(" ")).includes(q)&&
+(filter==="全員"||(filter==="在籍"&&!p.leave)||(filter==="退職"&&p.leave))&&
+(tab==="全員"||p.category===tab||(tab==="新入社員"&&!p.leave&&new Date(p.hire)>=cutoff&&new Date(p.hire)<=now)))
+.sort((a,b)=>norm(a[k]).localeCompare(norm(b[k]),"ja",{numeric:true})||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
+$("displayCount").textContent=rows.length+" 名を表示";cards.replaceChildren();
+for(const p of rows){
+ const card=element("article","",p.leave?"card retired":"card");
+ const ph=element("div","","photo");
+ if(p.photo&&p.photo.startsWith("data:image/jpeg;base64,")){
+ const img=document.createElement("img");img.src=p.photo;img.alt="";img.onerror=()=>ph.replaceChildren(element("span","写真準備中"));ph.append(img);
+ }else ph.append(element("span","写真準備中"));
+ const meta=element("div","","meta"),tag=element("span",p.category,"tag");tag.style.background=colors[p.category]||"#64748b";
+ meta.append(element("span","No. "+p.number),tag);
+ card.append(ph,element("div",p.kana,"kana"),element("div",p.name,"name"),meta,element("div","入社 "+(p.hire||"").replaceAll("-","/"),"date"));
+ if(p.leave)card.append(element("div","退職 "+p.leave,"date"));
+ const actions=element("div","","actions");
+ const edit=element("button","編集");edit.onclick=()=>openForm(p.number);
+ const status=element("button",p.leave?"復職":"退職",p.leave?"green":"red");status.onclick=()=>changeStatus(p.number);
+ if(mode==="edit"){actions.append(edit);card.append(actions);}if(mode==="status"){actions.append(status);card.append(actions);}cards.append(card);
+}
+if(!rows.length)cards.append(element("p","該当者はいません"));
 }
 
-const detail=element("div","");
-detail.append(
-element("div","社員番号："+p.number,"small"),
-element("div",p.kana,"small"),
-element("div",p.name,"name"),
-element("div",p.category+" ／ "+p.gender),
-element("div","入社："+(p.hire||""),"small"),
-element("div",p.leave?"退職："+p.leave:"在籍中","small")
-);
-
-info.append(detail);
-card.append(info);
-
-const actions=element("div","","actions");
-const edit=element("button","編集");
-edit.onclick=()=>openForm(p.number);
-
-const status=element("button",p.leave?"復職":"退職",p.leave?"green":"red");
-status.onclick=()=>changeStatus(p.number);
-
-actions.append(edit,status);
-card.append(actions);
-cards.append(card);
-});
+function wareki(value){
+ if(!value)return "";
+ const d=new Date(value+"T00:00:00Z");
+ if(isNaN(d))return value;
+ return new Intl.DateTimeFormat("ja-JP-u-ca-japanese",{era:"long",year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).format(d);
 }
+function rosterLine(label,value,category){
+ const row=element("div","","roster-line");
+ row.append(element("span",label,"roster-label"),element("span",value||""));
+ if(category){
+ const cls=({"嘱託":"contract","定時制":"part","ハイヤー":"hirecar"})[category]||"";
+ row.append(element("span",category==="定時制"?"定時制":category,"roster-category "+cls));
+ }
+ return row;
+}
+function buildRoster(){
+ const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
+ const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0;
+ sheets.replaceChildren();select.replaceChildren();
+ const count=Math.ceil(people.length/28);
+ $("rosterCount").textContent="在籍 "+people.length+"名 ／ 全"+count+"ページ";
+ for(let i=0;i<count;i++){
+ const sheet=element("div","","roster-sheet");
+ const opt=element("option",(i+1)+"ページ");opt.value=i;select.append(opt);
+ people.slice(i*28,(i+1)*28).forEach(p=>{
+ const person=element("div","","roster-person");
+ let photo;
+ if(p.photo&&p.photo.startsWith("data:image/jpeg;base64,")){
+ photo=document.createElement("img");photo.className="roster-photo";photo.src=p.photo;photo.alt="";
+ }else{photo=element("div","写真なし","roster-photo");}
+ const detail=element("div","","roster-detail");
+ detail.append(element("div",p.kana,"roster-kana"),element("div",p.name,"roster-name"),rosterLine("社員番号",p.number,p.category),rosterLine("性 別",p.gender),rosterLine("生年月日",wareki(p.birth)),rosterLine("入 社",wareki(p.hire)));
+ person.append(photo,detail);sheet.append(person);
+ });sheets.append(sheet);
+ }
+ select.value=String(Math.min(old,Math.max(0,count-1)));selectRosterPage();
+}
+function selectRosterPage(){
+ const n=Number($("rosterPage").value);
+ Array.from($("rosterSheets").children).forEach((sheet,i)=>sheet.classList.toggle("hidden",i!==n));
+}
+async function openRoster(){
+ if(!currentUser||busy)return;
+ if(!await loadData())return;
+ if(!currentUser)return;
+ closeForm();$("printMenu").classList.add("hidden");buildRoster();$("cards").classList.add("hidden");$("rosterView").classList.remove("hidden");
+ $("rosterView").scrollIntoView({behavior:"smooth"});
+}
+function closeRoster(){
+ $("rosterView").classList.add("hidden");$("rosterSheets").replaceChildren();$("cards").classList.remove("hidden");document.body.classList.remove("roster-print");
+}
+async function printRoster(all){
+ if(!currentUser||$("rosterView").classList.contains("hidden"))return;
+ const sheets=Array.from($("rosterSheets").children);
+ if(!sheets.length){alert("印刷する在籍者がいません。");return;}
+ const selected=Number($("rosterPage").value);
+ sheets.forEach((s,i)=>{s.classList.toggle("hidden",!all&&i!==selected);s.classList.toggle("print-last",!all&&i===selected);});
+ document.body.classList.add("roster-print");
+ try{await Promise.all(Array.from($("rosterSheets").querySelectorAll("img")).map(img=>img.decode().catch(()=>{})));if(currentUser)window.print();}finally{restoreRosterPrint();}
+}
+function restoreRosterPrint(){document.body.classList.remove("roster-print");Array.from($("rosterSheets").children).forEach(s=>s.classList.remove("print-last"));selectRosterPage();}
+window.addEventListener("afterprint",restoreRosterPrint);
 
 async function init(){
 const {data:result,error}=await db.auth.getSession();
@@ -451,3 +566,6 @@ init();
 </script>
 </body>
 </html>
+
+
+
