@@ -46,7 +46,7 @@ h2{font-size:18px;margin-top:0}
 #rosterView{background:#e5eaf0;padding:12px;border-radius:10px;overflow:auto}
 .roster-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .roster-toolbar select{width:auto}
-.roster-sheet{width:277mm;height:190mm;background:white;margin:0 auto 12px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));gap:3mm 3mm;color:#111;font-family:Meiryo,sans-serif}
+.roster-sheet{page:photoList;width:277mm;height:190mm;background:white;margin:0 auto 12px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));gap:3mm 3mm;color:#111;font-family:Meiryo,sans-serif}
 .roster-person{display:grid;grid-template-columns:21mm minmax(0,1fr);gap:1mm;min-width:0;min-height:0;overflow:hidden}
 .roster-photo{width:21mm;height:24mm;object-fit:cover;background:#e9eef1;display:grid;place-items:center;font-size:8pt}
 .roster-detail{min-width:0;overflow:hidden}
@@ -57,7 +57,7 @@ h2{font-size:18px;margin-top:0}
 .roster-category{margin-left:auto;width:12mm;text-align:center;color:white;background:#087eaf;font-size:7pt;padding:.4mm 0;flex-shrink:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .roster-category.contract{background:#e88a2b}.roster-category.part{background:#31865a}.roster-category.hirecar{background:#7661a5}
 .roster-sheet.hidden{display:none}
-@page{size:A4 landscape;margin:10mm}
+@page photoList{size:A4 landscape;margin:10mm}
 @media print{
  body.roster-print{margin:0;background:white;color:black}
  body.roster-print header,body.roster-print main> :not(#app),body.roster-print #app> :not(#rosterView),body.roster-print .roster-toolbar{display:none!important}
@@ -78,12 +78,24 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 .headrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.headrow select{width:auto;max-width:48%;font-size:13px;color:#173047}.summary{display:flex;align-items:center;justify-content:space-between;margin:12px 0}.total{font-size:32px;font-weight:bold}#browseTools{margin-bottom:12px}#browseTools nav{margin:12px 0}#manageBar{margin-top:12px}@media(max-width:480px){.headrow h1{font-size:20px}.headrow select{padding:8px}}
 
 .roster-summary{grid-column:1/-1;align-self:start;font-size:9pt;line-height:1.35;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.roster-summary table{width:100%;border-collapse:collapse;table-layout:fixed}
+.roster-summary table{width:100%;border-collapse:separate;border-spacing:1px;table-layout:fixed}
 .roster-summary th,.roster-summary td{border:.2mm solid #a5b5c0;padding:1mm;text-align:center;overflow-wrap:anywhere}
-.roster-summary th{background:#164c72;color:white;font-weight:bold}
-.roster-summary td{background:white;color:#111;font-weight:bold}
+.roster-summary th{background:#e5edf5;color:#234969;font-weight:normal;border:2px solid white;border-radius:6px}
+.roster-summary td{background:white;color:#111;font-weight:normal;border:0}
 .roster-summary .tenure{display:grid;grid-template-columns:1fr 1fr}
 .roster-summary .tenure table{height:100%}
+
+@page hireList{size:A4 portrait;margin:10mm}
+.hire-sheet{page:hireList;width:190mm;min-height:277mm;background:white;margin:0 auto 12px;padding:0;color:#243447;font-family:Meiryo,sans-serif;display:block}
+.hire-sheet h2{text-align:center;font-size:17pt;font-weight:normal;margin:0 0 2mm;color:#234969}
+.hire-date{text-align:right;font-size:8pt;margin-bottom:2mm}
+.hire-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8pt;line-height:1.25}
+.hire-table th{background:#32659a;color:white;font-weight:normal;padding:2mm .5mm}
+.hire-table td{height:6mm;border-bottom:.2mm solid #cbd5df;text-align:center;padding:.5mm;overflow-wrap:anywhere}
+.hire-table tr:nth-child(even) td{background:#f0f4f8}
+.hire-sheet .roster-summary{margin-top:3mm;font-size:7.5pt}
+.hire-sheet,.hire-sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+@media print{body.roster-print .hire-sheet{margin:0;min-height:0;break-after:page;break-inside:avoid}body.roster-print .hire-sheet:last-child,body.roster-print .hire-sheet.print-last{break-after:auto}body.roster-print .hire-sheet.hidden{display:none!important}}
 </style>
 </head>
 <body>
@@ -154,7 +166,7 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 </form>
 </div>
 
-<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button disabled>入社日順乗務員一覧（準備中）</button><button disabled>役員選挙資格者一覧（準備中）</button><button disabled>在籍人数・勤続年数集計（準備中）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
+<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button onclick="openRoster('hire')">入社日順乗務員一覧</button><button disabled>役員選挙資格者一覧（準備中）</button><button disabled>在籍人数・勤続年数集計（準備中）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
 <div id="rosterView" class="hidden">
 <div class="roster-toolbar">
 <button class="gray" onclick="showPrintMenu()">印刷メニューに戻る</button>
@@ -181,7 +193,7 @@ let currentPhoto="";
 let busy=false;
 let currentUser=null;
 let loadVersion=0;
-let tab="全員",mode="browse";
+let tab="全員",mode="browse",printKind="photo";
 function home(){mode="browse";closeRoster();closeForm();$("printMenu").classList.add("hidden");$("browseTools").classList.remove("hidden");$("manageBar").classList.add("hidden");$("filter").value="在籍";tab="全員";$("search").value="";render();}
 function showPrintMenu(){home();mode="print";$("browseTools").classList.add("hidden");$("cards").classList.add("hidden");$("printMenu").classList.remove("hidden");}
 function operate(sel){const v=sel.value;sel.value="";if(!currentUser||busy)return;if(v==="logout"){logout();return;}if(v==="refresh"){loadData().then(ok=>{if(ok&&mode==="print"&&!$("rosterView").classList.contains("hidden"))buildRoster();});return;}if(v==="print"){showPrintMenu();return;}home();if(v==="new"){openForm();return;}if(v==="edit"||v==="status"){mode=v;$("manageTitle").textContent=v==="edit"?"変更する乗務員を選択":"退職・復職する乗務員を選択";$("manageBar").classList.remove("hidden");$("filter").value="全員";render();}}
@@ -260,7 +272,6 @@ return false;
 
 data=rows||[];
 render();
-if(!$("rosterView").classList.contains("hidden"))buildRoster();
 if(!$("rosterView").classList.contains("hidden"))buildRoster();
 return true;
 }
@@ -486,7 +497,33 @@ function rosterSummary(people){
  }
  box.append(tenure);return box;
 }
+function completedMonths(value,now){
+ if(!value)return null;
+ const [y,m,d]=value.split("-").map(Number);
+ return Math.max(0,(now.getFullYear()-y)*12+now.getMonth()+1-m-(now.getDate()<d?1:0));
+}
+function buildHireList(){
+ const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
+ const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0,now=new Date();
+ const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+ const per=34,count=Math.max(1,Math.ceil((people.length+6)/per));
+ sheets.replaceChildren();select.replaceChildren();
+ $("rosterCount").textContent=`在籍 ${people.length}名 ／ 全${count}ページ`;
+ for(let i=0;i<count;i++){
+  const sheet=element("div","","hire-sheet"),opt=element("option",`${i+1}ページ`);opt.value=i;select.append(opt);
+  sheet.append(element("h2","在籍一覧（入社順）"),element("div",`${wareki(today)}現在　${i+1} / ${count}`,"hire-date"));
+  const table=element("table","","hire-table"),cg=document.createElement("colgroup");
+  for(const w of [5,8,17,19,6,19,13,6,7]){const col=document.createElement("col");col.style.width=w+"%";cg.append(col);}table.append(cg);
+  const head=table.createTHead().insertRow();for(const label of ["No.","コード","氏名","生年月日","年齢","入社年月日","勤続年数","性別","職種"])head.append(element("th",label));
+  const body=table.createTBody();people.slice(i*per,(i+1)*per).forEach((p,j)=>{
+   const age=completedMonths(p.birth,now),months=completedMonths(p.hire,now),r=body.insertRow();
+   for(const v of [i*per+j+1,p.number,p.name,wareki(p.birth),age===null?"":Math.floor(age/12),wareki(p.hire),months===null?"":`${Math.floor(months/12)}年${months%12}ヶ月`,p.gender,p.category])r.append(element("td",String(v??"")));
+  });sheet.append(table);if(i===count-1)sheet.append(rosterSummary(people));sheets.append(sheet);
+ }
+ select.value=String(Math.min(old,count-1));selectRosterPage();
+}
 function buildRoster(){
+ if(printKind==="hire"){buildHireList();return;}
  const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
  const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0;
  sheets.replaceChildren();select.replaceChildren();
@@ -514,11 +551,11 @@ function selectRosterPage(){
  const n=Number($("rosterPage").value);
  Array.from($("rosterSheets").children).forEach((sheet,i)=>sheet.classList.toggle("hidden",i!==n));
 }
-async function openRoster(){
+async function openRoster(kind="photo"){
  if(!currentUser||busy)return;
  if(!await loadData())return;
  if(!currentUser)return;
- closeForm();$("printMenu").classList.add("hidden");buildRoster();$("cards").classList.add("hidden");$("rosterView").classList.remove("hidden");
+ printKind=kind;$("rosterPage").replaceChildren();closeForm();$("printMenu").classList.add("hidden");buildRoster();$("cards").classList.add("hidden");$("rosterView").classList.remove("hidden");
  $("rosterView").scrollIntoView({behavior:"smooth"});
 }
 function closeRoster(){
