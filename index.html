@@ -96,6 +96,16 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 .hire-sheet .roster-summary{margin-top:3mm;font-size:7.5pt}
 .hire-sheet,.hire-sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 @media print{body.roster-print .hire-sheet{margin:0;min-height:0;break-after:page;break-inside:avoid}body.roster-print .hire-sheet:last-child,body.roster-print .hire-sheet.print-last{break-after:auto}body.roster-print .hire-sheet.hidden{display:none!important}}
+
+.roster-summary th{white-space:nowrap;overflow-wrap:normal;padding:1mm .2mm}
+.hire-table td{height:5.6mm}
+@page electionList{size:A4 landscape;margin:10mm}
+.election-sheet{page:electionList;width:277mm;height:190mm;background:white;margin:0 auto 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3mm;padding:0;color:#173047}
+.election-card{border:.25mm solid #e0e6ed;border-radius:3mm;background:#fff;padding:1.5mm;display:grid;grid-template-rows:minmax(0,1fr) 5mm 9mm;align-items:center;justify-items:center;min-width:0;min-height:0;overflow:hidden}
+.election-photo{width:100%;height:100%;min-height:0;object-fit:contain;background:#f3f6f8;border-radius:2mm;display:grid;place-items:center;font-size:10pt}
+.election-kana{font-size:9pt;white-space:nowrap;max-width:100%;overflow:hidden;color:#344b55}
+.election-name{font-size:19pt;font-weight:700;white-space:nowrap;line-height:1.2;max-width:100%;overflow:hidden;color:#111}
+@media print{body.roster-print .election-sheet{margin:0;break-after:page;break-inside:avoid}body.roster-print .election-sheet:last-child,body.roster-print .election-sheet.print-last{break-after:auto}body.roster-print .election-sheet.hidden{display:none!important}.election-sheet,.election-sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -166,7 +176,7 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 </form>
 </div>
 
-<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button onclick="openRoster('hire')">入社日順乗務員一覧</button><button disabled>役員選挙資格者一覧（準備中）</button><button disabled>在籍人数・勤続年数集計（準備中）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
+<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button onclick="openRoster('hire')">入社日順乗務員一覧</button><button onclick="openRoster('election')">役員選挙資格者一覧（8人）</button><button disabled>在籍人数・勤続年数集計（準備中）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
 <div id="rosterView" class="hidden">
 <div class="roster-toolbar">
 <button class="gray" onclick="showPrintMenu()">印刷メニューに戻る</button>
@@ -506,7 +516,7 @@ function buildHireList(){
  const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
  const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0,now=new Date();
  const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
- const per=34,count=Math.max(1,Math.ceil((people.length+6)/per));
+ const per=40,count=Math.max(1,Math.ceil((people.length+4)/per));
  sheets.replaceChildren();select.replaceChildren();
  $("rosterCount").textContent=`在籍 ${people.length}名 ／ 全${count}ページ`;
  for(let i=0;i<count;i++){
@@ -522,8 +532,28 @@ function buildHireList(){
  }
  select.value=String(Math.min(old,count-1));selectRosterPage();
 }
+function buildElection(){
+ const now=new Date();
+ // March election cycle; previous August 31 cutoff, provisional pending confirmation.
+ const year=now.getFullYear()+(now.getMonth()>=3?1:0);
+ const cutoff=`${year-1}-08-31`;
+ const people=data.filter(p=>!p.leave&&p.hire&&p.hire<=cutoff&&!["定時制","ハイヤー"].includes(p.category)).sort((a,b)=>a.hire.localeCompare(b.hire)||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
+ const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0;
+ const count=Math.max(1,Math.ceil(people.length/8));sheets.replaceChildren();select.replaceChildren();
+ $("rosterCount").textContent=`対象 ${people.length}名 ／ 全${count}ページ ／ 入社基準 ${cutoff}`;
+ for(let i=0;i<count;i++){
+  const sheet=element("div","","election-sheet"),opt=element("option",`${i+1}ページ`);opt.value=i;select.append(opt);
+  for(const p of people.slice(i*8,(i+1)*8)){
+   const card=element("div","","election-card");let photo;
+   if(p.photo&&p.photo.startsWith("data:image/jpeg;base64,")){photo=document.createElement("img");photo.className="election-photo";photo.src=p.photo;photo.alt="";}else{photo=element("div","写真なし","election-photo");}
+   card.append(photo,element("div",p.kana,"election-kana"),element("div",p.name,"election-name"));sheet.append(card);
+  }sheets.append(sheet);
+ }select.value=String(Math.min(old,count-1));selectRosterPage();
+}
+
 function buildRoster(){
  if(printKind==="hire"){buildHireList();return;}
+ if(printKind==="election"){buildElection();return;}
  const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
  const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0;
  sheets.replaceChildren();select.replaceChildren();
