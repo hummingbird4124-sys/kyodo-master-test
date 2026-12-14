@@ -162,6 +162,7 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 <option>定時制</option>
 <option>ハイヤー</option>
 </select></label>
+<label>出番数<select id="shifts"><option value="">未設定・対象外</option><option value="12">12出番</option><option value="10">10出番</option><option value="5">5出番</option></select></label>
 <label>退職日<input id="leave" type="date"></label>
 </div>
 
@@ -183,6 +184,7 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 <select id="rosterPage" onchange="selectRosterPage()" aria-label="表示ページ"></select>
 <button onclick="printRoster(false)">表示ページを印刷</button>
 <button class="green" onclick="printRoster(true)">全ページ印刷</button>
+<label id="electionMonthLabel" class="hidden">選挙年月 <input id="electionMonth" type="month" onchange="buildElection()" style="width:auto"></label>
 <span id="rosterCount"></span>
 </div><div id="rosterSheets"></div></div>
 <div id="cards" class="cards"></div>
@@ -298,7 +300,7 @@ $("formTitle").textContent=number===null?
 if(number!==null){
 const p=data.find(v=>v.number===number);
 if(!p)return;
-["number","name","kana","birth","hire","gender","category","leave"]
+["number","name","kana","birth","hire","gender","category","leave","shifts"]
 .forEach(k=>$(k).value=p[k]||"");
 currentPhoto=p.photo||"";
 }
@@ -341,7 +343,7 @@ e.preventDefault();
 if(busy||!currentUser)return;
 
 const p={};
-["number","name","kana","birth","hire","gender","category","leave"]
+["number","name","kana","birth","hire","gender","category","leave","shifts"]
 .forEach(k=>p[k]=$(k).value.trim());
 
 if(!p.number||!p.name||!p.hire){
@@ -358,6 +360,7 @@ const original=editing;
 const user=currentUser;
 const file=$("photo").files[0];
 
+p.shifts=p.shifts?Number(p.shifts):null;
 p.birth=p.birth||null;
 p.leave=p.leave||null;
 p.photo=currentPhoto||"";
@@ -534,15 +537,20 @@ function buildHireList(){
 }
 function buildElection(){
  const now=new Date();
- // March election cycle; previous August 31 cutoff, provisional pending confirmation.
- const year=now.getFullYear()+(now.getMonth()>=3?1:0);
- const cutoff=`${year-1}-08-31`;
- const people=data.filter(p=>!p.leave&&p.hire&&p.hire<=cutoff&&!["定時制","ハイヤー"].includes(p.category)).sort((a,b)=>a.hire.localeCompare(b.hire)||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
+ const monthInput=$("electionMonth");
+ if(!monthInput.value)monthInput.value=`${now.getFullYear()+(now.getMonth()>=3?1:0)}-03`;
+ const [year,month]=monthInput.value.split("-").map(Number);
+ const cutoffDate=new Date(year-1,month-1,0);
+ const cutoff=`${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth()+1).padStart(2,"0")}-${String(cutoffDate.getDate()).padStart(2,"0")}`;
+ const base=data.filter(p=>!p.leave&&p.hire&&p.hire<=cutoff&&["一般","嘱託"].includes(p.category));
+ const unknown=base.filter(p=>p.shifts==null).length;
+ const people=base.filter(p=>Number(p.shifts)===12).sort((a,b)=>a.hire.localeCompare(b.hire)||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
  const sheets=$("rosterSheets"),select=$("rosterPage"),old=Number(select.value)||0;
  const count=Math.max(1,Math.ceil(people.length/8));sheets.replaceChildren();select.replaceChildren();
- $("rosterCount").textContent=`対象 ${people.length}名 ／ 全${count}ページ ／ 入社基準 ${cutoff}`;
+ $("rosterCount").textContent=`対象 ${people.length}名 ／ 全${count}ページ ／ 入社基準 ${cutoff} ／ 出番未設定 ${unknown}名`;
  for(let i=0;i<count;i++){
   const sheet=element("div","","election-sheet"),opt=element("option",`${i+1}ページ`);opt.value=i;select.append(opt);
+  if(!people.length)sheet.append(element("p","該当者なし（出番数の登録を確認してください）"));
   for(const p of people.slice(i*8,(i+1)*8)){
    const card=element("div","","election-card");let photo;
    if(p.photo&&p.photo.startsWith("data:image/jpeg;base64,")){photo=document.createElement("img");photo.className="election-photo";photo.src=p.photo;photo.alt="";}else{photo=element("div","写真なし","election-photo");}
@@ -552,6 +560,7 @@ function buildElection(){
 }
 
 function buildRoster(){
+ $("electionMonthLabel").classList.toggle("hidden",printKind!=="election");
  if(printKind==="hire"){buildHireList();return;}
  if(printKind==="election"){buildElection();return;}
  const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
@@ -595,6 +604,7 @@ async function printRoster(all){
  if(!currentUser||$("rosterView").classList.contains("hidden"))return;
  const sheets=Array.from($("rosterSheets").children);
  if(!sheets.length){alert("印刷する在籍者がいません。");return;}
+ if(printKind==="election"&&!$("rosterSheets").querySelector(".election-card")){alert("印刷する資格者がいません。");return;}
  const selected=Number($("rosterPage").value);
  sheets.forEach((s,i)=>{s.classList.toggle("hidden",!all&&i!==selected);s.classList.toggle("print-last",!all&&i===selected);});
  document.body.classList.add("roster-print");
