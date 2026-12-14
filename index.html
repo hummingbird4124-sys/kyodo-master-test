@@ -106,6 +106,15 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 .election-kana{font-size:9pt;white-space:nowrap;max-width:100%;overflow:hidden;color:#344b55}
 .election-name{font-size:19pt;font-weight:700;white-space:nowrap;line-height:1.2;max-width:100%;overflow:hidden;color:#111}
 @media print{body.roster-print .election-sheet{margin:0;break-after:page;break-inside:avoid}body.roster-print .election-sheet:last-child,body.roster-print .election-sheet.print-last{break-after:auto}body.roster-print .election-sheet.hidden{display:none!important}.election-sheet,.election-sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+
+@page summaryList{size:A4 landscape;margin:10mm}
+.summary-sheet{page:summaryList;width:277mm;min-height:100mm;background:white;margin:0 auto 12px;padding:8mm;color:#173047;font-family:Meiryo,sans-serif}
+.summary-sheet h2{text-align:center;font-size:20pt;font-weight:normal;margin:0 0 5mm}
+.summary-sheet .roster-summary{font-size:12pt;margin-top:5mm}
+.summary-sheet .roster-summary th,.summary-sheet .roster-summary td{padding:3mm .5mm}
+.summary-sheet .roster-summary .tenure{margin-top:4mm}
+.summary-sheet .roster-summary .tenure td{overflow-wrap:anywhere}
+@media print{body.roster-print .summary-sheet{margin:0;padding:8mm;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -176,7 +185,7 @@ header{background:#164c72;text-align:left;padding:22px max(18px,calc((100% - 110
 </form>
 </div>
 
-<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button onclick="openRoster('hire')">入社日順乗務員一覧</button><button onclick="openRoster('election')">役員選挙資格者一覧（8人）</button><button disabled>在籍人数・勤続年数集計（準備中）</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
+<section id="printMenu" class="panel hidden"><h2>印刷メニュー</h2><div class="tools"><button onclick="openRoster()">28人写真付き乗務員名簿</button><button onclick="openRoster('hire')">入社日順乗務員一覧</button><button onclick="openRoster('election')">役員選挙資格者一覧（8人）</button><button onclick="openRoster('summary')">在籍人数・勤続年数集計</button><button class="gray" onclick="home()">名簿に戻る</button></div></section>
 <div id="rosterView" class="hidden">
 <div class="roster-toolbar">
 <button class="gray" onclick="showPrintMenu()">印刷メニューに戻る</button>
@@ -551,7 +560,18 @@ function buildElection(){
  }select.value=String(Math.min(old,count-1));selectRosterPage();
 }
 
+function buildSummaryList(){
+ const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||""));
+ const sheets=$("rosterSheets"),select=$("rosterPage"),now=new Date();
+ const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+ sheets.replaceChildren();select.replaceChildren();
+ const opt=element("option","1ページ");opt.value="0";select.append(opt);
+ const sheet=element("div","","summary-sheet");
+ sheet.append(element("h2","在籍人数・勤続年数集計"),element("div",`${wareki(today)}現在`,"hire-date"),rosterSummary(people));
+ sheets.append(sheet);$("rosterCount").textContent=`在籍 ${people.length}名 ／ 全1ページ`;select.value="0";selectRosterPage();
+}
 function buildRoster(){
+ if(printKind==="summary"){buildSummaryList();return;}
  if(printKind==="hire"){buildHireList();return;}
  if(printKind==="election"){buildElection();return;}
  const people=data.filter(p=>!p.leave).sort((a,b)=>(a.hire||"").localeCompare(b.hire||"")||String(a.number).localeCompare(String(b.number),"ja",{numeric:true}));
